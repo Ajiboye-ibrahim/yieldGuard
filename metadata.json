@@ -1,16 +1,16 @@
 {
-  "team_id": "your-team-id",
-  "domain": "coding_assistants",
+  "team_id": "YieldGuard",
+  "domain": "Agriculture",
   "language_scope": ["en"],
-  "african_alpha_claim": false,
+  "african_alpha_claim": true,
   "budget_laptop_claim": true,
   "submitter": {
-    "name": "your-name",
-    "email": "your-email@domain.com",
-    "github_handle": "your-github"
+    "name": "Ajiboye Ibrahim",
+    "email": "okikiolaajiboye203@gmail.com",
+    "github_handle": "https://github.com/Ajiboye-ibrahim"
   },
   "cross_disciplinary_pairing": {
-    "discipline": "education",
+    "discipline": "Agriculture",
     "load_bearing": true,
     "description": "Brief description of how your model serves a real-world domain."
   },
@@ -25,13 +25,13 @@
     }
   ],
   "model": {
-    "name": "SmolLM2-135M-Instruct-Q4_K_M",
+    "name": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
     "runtime": "llama.cpp",
     "quantization": "GGUF Q4_K_M",
     "parameters_estimate": "135M",
     "packaging": "binary_bundle"
   },
   "_runtime": {
-    "model_path": "model/SmolLM2-135M-Instruct-Q4_K_M.gguf"
+    "model_path": "model/qwen2.5-1.5b-instruct-q4_k_m.gguf"
   }
 }

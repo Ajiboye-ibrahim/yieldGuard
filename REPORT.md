@@ -1,8 +1,8 @@
 # Technical Report — [Your Submission Title]
 
-**Team ID:** your-team-id  
-**Domain:** coding_assistants  
-**Model:** YourModel-Q4_K_M
+**Team ID:** YieldGuard
+**Domain:** Agriculture  
+**Model:** qwen2.5-1.5b-instruct-q4_k_m.gguf
 
 ---
 
@@ -38,12 +38,12 @@ Describe the problem your model addresses, the target user group, and why runnin
 
 <!-- What inference speed and memory numbers did you observe on your development machine? -->
 
-| Metric | Value |
-|---|---|
-| Machine | e.g. MacBook Air M2 / ThinkPad X1 i5 |
-| RAM at peak | e.g. 3.8 GB |
-| Time to first token | e.g. 420 ms |
-| Generation speed | e.g. 18.4 t/s |
-| Thermal throttling | e.g. None observed |
+| Metric              | Value                                |
+| ------------------- | ------------------------------------ |
+| Machine             | e.g. MacBook Air M2 / ThinkPad X1 i5 |
+| RAM at peak         | e.g. 3.8 GB                          |
+| Time to first token | e.g. 420 ms                          |
+| Generation speed    | e.g. 18.4 t/s                        |
+| Thermal throttling  | e.g. None observed                   |
 
 These are self-reported development benchmarks. Official scores are measured by the ADTC profiler on the standard evaluation machine.
