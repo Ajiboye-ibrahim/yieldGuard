@@ -2,7 +2,7 @@
 model/*.gguf
 model/*.bin
 model/*.safetensors
-
+build/
 # macOS
 .DS_Store
 

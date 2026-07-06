@@ -18,9 +18,9 @@ Describe the problem your model addresses, the target user group, and why runnin
 
 <!-- What model did you start from? Why that base model and quantization? What alternatives did you consider and reject? -->
 
-- **Base model:** e.g. Llama 3.2 1B, Mistral 7B, Phi-3 mini, etc.
-- **Quantization:** e.g. Q4_K_M chosen for balance of quality and memory footprint
-- **Alternatives considered:** e.g. Q8_0 exceeded 8 GB limit; Q2_K degraded output quality too aggressively
+- **Base model:** qwen2.5-1.5B-Instruct
+- **Quantization:** GGUF Q4_K_M chosen for balance of quality and memory footprint
+- **Alternatives considered:** Q8_0 exceeded 8 GB limit; Q2_K degraded output quality too aggressively
 
 ---
 

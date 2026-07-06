@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YieldGuard</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="panel">
+        <div class="heading">
+          <p class="eyebrow">YieldGuard</p>
+          <h1>YieldGuard</h1>
+        </div>
+        <p class="intro">Ask YieldGuard.</p>
+
+        <form id="yieldGuardForm" class="composer">
+          <label for="prompt">chat:</label>
+          <textarea
+            id="prompt"
+            name="prompt"
+            rows="6"
+            placeholder="Ask anything..."
+          ></textarea>
+
+          <div class="actions">
+            <button id="sendButton" type="submit">Send to YieldGuard</button>
+            <button id="clearButton" type="button" class="secondary">
+              Clear
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel response-panel" aria-live="polite">
+        <div class="response-header">
+          <div>
+            <p class="eyebrow">Response</p>
+            <h2>Conversation</h2>
+          </div>
+          <span id="statusBadge" class="status-badge">Ready</span>
+        </div>
+
+        <div id="messages" class="messages">
+          <div class="empty-state">Response</div>
+        </div>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
