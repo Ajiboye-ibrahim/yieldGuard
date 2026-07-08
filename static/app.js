@@ -211,10 +211,16 @@ async function askGemini(prompt) {
     body: JSON.stringify({ prompt }),
   });
 
-  const data = await response.json();
+  let data = {};
+  try {
+    data = await response.json();
+  } catch (error) {
+    data = {};
+  }
 
   if (!response.ok) {
-    const message = data?.error?.message || "The request failed.";
+    const message =
+      data?.detail || data?.error?.message || "The request failed.";
     throw new Error(message);
   }
 
