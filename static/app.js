@@ -18,8 +18,7 @@ function showEmptyState() {
   clearMessages();
   const emptyState = document.createElement("div");
   emptyState.className = "empty-state";
-  emptyState.textContent =
-    "Your prompt and YieldGUard's response will appear here."; //response
+  emptyState.textContent = "YieldGuard's response will appear here."; //response
   messages.appendChild(emptyState);
 }
 
@@ -242,17 +241,13 @@ form.addEventListener("submit", async (event) => {
 
   if (!prompt) {
     setStatus("Missing prompt", "error");
-    addMessage(
-      "Error",
-      "Please type a prompt before sending it to YieldGuard.",
-      "error",
-    );
+    addMessage("Error", "Please type a prompt before sending.", "error");
     return;
   }
 
   addMessage("You", prompt, "user");
   addMessage("YieldGuard", "Thinking...");
-  setStatus("Loading");
+  setStatus("Loading...");
   sendButton.disabled = true;
 
   try {
