@@ -24,7 +24,6 @@ function showEmptyState() {
 
 function addMessage(label, text, type = "normal") {
   const message = document.createElement("article");
-  // FIXED: No character escapes so the user background styling maps cleanly
   message.className = "message " + type;
 
   const messageLabel = document.createElement("p");
@@ -58,14 +57,6 @@ function appendList(container, items, ordered = false) {
   });
   container.appendChild(list);
   items.length = 0;
-}
-
-function appendCodeBlock(container, lines) {
-  const pre = document.createElement("pre");
-  const code = document.createElement("code");
-  code.textContent = lines.join("\n");
-  pre.appendChild(code);
-  container.appendChild(pre);
 }
 
 function appendInlineMarkdown(parent, text) {
@@ -104,30 +95,9 @@ function formatResponseText(text) {
   const paragraphLines = [];
   const bulletItems = [];
   const numberedItems = [];
-  const codeLines = [];
-  let insideCodeBlock = false;
 
   text.split("\n").forEach((rawLine) => {
     const line = rawLine.trim();
-
-    if (line.startsWith("```")) {
-      if (insideCodeBlock) {
-        appendCodeBlock(container, codeLines);
-        codeLines.length = 0;
-        insideCodeBlock = false;
-      } else {
-        appendParagraph(container, paragraphLines);
-        appendList(container, bulletItems);
-        appendList(container, numberedItems, true);
-        insideCodeBlock = true;
-      }
-      return;
-    }
-
-    if (insideCodeBlock) {
-      codeLines.push(rawLine);
-      return;
-    }
 
     if (!line) {
       appendParagraph(container, paragraphLines);
@@ -142,7 +112,6 @@ function formatResponseText(text) {
       appendList(container, bulletItems);
       appendList(container, numberedItems, true);
       const heading = document.createElement("h3");
-      // FIXED: Safely read the clean string value out of group capture index 1
       appendInlineMarkdown(heading, headingMatch[1]);
       container.appendChild(heading);
       return;
@@ -152,7 +121,6 @@ function formatResponseText(text) {
     if (bulletMatch) {
       appendParagraph(container, paragraphLines);
       appendList(container, numberedItems, true);
-      // FIXED: Safely read the clean string value out of group capture index 1
       bulletItems.push(bulletMatch[1]);
       return;
     }
@@ -161,7 +129,6 @@ function formatResponseText(text) {
     if (numberedMatch) {
       appendParagraph(container, paragraphLines);
       appendList(container, bulletItems);
-      // FIXED: Safely read the clean string value out of group capture index 1
       numberedItems.push(numberedMatch[1]);
       return;
     }
@@ -173,10 +140,6 @@ function formatResponseText(text) {
   appendList(container, bulletItems);
   appendList(container, numberedItems, true);
 
-  if (insideCodeBlock && codeLines.length) {
-    appendCodeBlock(container, codeLines);
-  }
-
   if (!container.children.length) {
     const fallback = document.createElement("p");
     fallback.textContent = text;
@@ -186,7 +149,6 @@ function formatResponseText(text) {
   return container;
 }
 
-// --- SUBMIT HANDLING STREAM READER GATEWAY ---
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const prompt = promptInput.value.trim();

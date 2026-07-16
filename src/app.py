@@ -1,7 +1,5 @@
-import asyncio
-from pathlib import Path
 import sys
-
+from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -10,13 +8,13 @@ from fastapi.responses import StreamingResponse
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
-ROOT = Path(__file__).resolve().parents[1]  # Ensure exact path alignment back to project root
+ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from rag import load_corpus
-from retrieval import generate_reply, generate_reply_stream 
+from retrieval import generate_reply_stream 
 
 STATIC_DIR = ROOT / "static"
 TEMPLATES_DIR = ROOT / "templates"
@@ -25,6 +23,7 @@ class GenerateRequest(BaseModel):
     prompt: str
 
 app = FastAPI(title="YieldGuard", version="1.0.0")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -44,9 +43,9 @@ async def startup_event():
     try:
         corpus = load_corpus()
         DOCUMENTS_COUNT = len(corpus)
-        print(f"Speed Optimization: Active context link built with {DOCUMENTS_COUNT} corpus documents in RAM.")
+        print(f"Speed Optimization: Built active RAM links with {DOCUMENTS_COUNT} corpus files.")
     except Exception as e:
-        print(f"Warning during startup corpus load: {e}")
+        print(f"Startup Warning: {e}")
 
 @app.get("/", include_in_schema=False)
 async def index(request: Request):
@@ -61,7 +60,6 @@ async def health():
         "corpus_dir": str((ROOT / "data").resolve()),
     }
 
-
 @app.post("/api/generate")
 async def generate(payload: GenerateRequest):
     if not payload.prompt or not payload.prompt.strip():
@@ -75,24 +73,14 @@ async def generate(payload: GenerateRequest):
             yield f"\n[Backend Error: {str(exc)}]"
 
     async def async_token_generator():
-        # Instantiate your iterator directly inside the generator execution environment
         iterator = sync_token_iterator()
-        
         while True:
             try:
-                # Safely pull the next string chunk using non-blocking thread-executor execution pools
                 chunk = await run_in_threadpool(next, iterator)
                 yield chunk
             except StopIteration:
-                # FIXED: Break out of the infinite generator cycle silently and cleanly
-                break
-            except RuntimeWarning as rw:
-                if "coroutine raised StopIteration" in str(rw):
-                    break
-                yield f"\n[Streaming Error: {str(rw)}]"
                 break
             except Exception as exc:
-                # FIXED: Double-check if the underlying message text contains a StopIteration flag
                 err_msg = str(exc)
                 if "StopIteration" in err_msg or "coroutine raised StopIteration" in err_msg:
                     break
