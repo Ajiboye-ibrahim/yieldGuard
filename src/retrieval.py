@@ -1,16 +1,13 @@
 import json
 import os
 from pathlib import Path
-from typing import Optional
-
-import requests
+from typing import Optional, Generator
+from llama_cpp import Llama
 
 from rag import augment_prompt
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_DIR = ROOT / "model"
-LLAMA_CPP_URL = os.getenv("LLAMA_CPP_URL", "http://127.0.0.1:8080/v1/chat/completions")
-
 
 def resolve_model_path() -> Optional[Path]:
     metadata_path = ROOT / "metadata.json"
@@ -32,103 +29,109 @@ def resolve_model_path() -> Optional[Path]:
 
     return None
 
+GLOBAL_LLM = None
+try:
+    _model_path = resolve_model_path()
+    if _model_path and _model_path.exists():
+        _threads = max(1, min(4, (os.cpu_count() or 2) // 2))
+        GLOBAL_LLM = Llama(
+            model_path=str(_model_path),
+            n_ctx=2048,
+            n_threads=_threads,
+            verbose=False,
+            n_gpu_layers=0 
+        )
+        print(f"Speed Optimization: AI Model initialized natively into RAM using {_threads} CPU threads.")
+    else:
+        print("Error: No GGUF model found in the model/ directory during startup.")
+except Exception as _e:
+    print(f"Initialization warning: {_e}")
+
 
 def generate_reply(prompt: str) -> str:
+    """Standard text blocking reply function."""
     prompt_text = (prompt or "").strip()
     if not prompt_text:
         raise ValueError("Prompt cannot be empty.")
 
     augmented_prompt = augment_prompt(prompt_text)
 
+    # FIXED: Tight length constraints added to structure compact responses under 220 tokens
+    system_instruction = (
+        "You are YieldGuard, a strict local agricultural expert assistant.\n"
+        "Your ONLY job is to answer farming queries accurately.\n"
+        "CRITICAL RULES:\n"
+        "1. Focus strictly on farming, crop management, soil, weather, and agriculture.\n"
+        "2. Provide exactly 5 or 6 clear reasons or steps. Do not exceed 6 points under any condition.\n"
+        "3. Keep descriptions brief and concise so the answer fits completely inside constraints.\n"
+        "4. DO NOT start items with numbers like '1.' or '2.'. Instead, list items using a bullet marker format: '- **Title**: Description'.\n"
+        "5. If you cannot answer based on agricultural knowledge, reply: 'No relevant farming data found.'"
+    )
+    full_prompt = f"<|im_start|>system\n{system_instruction}<|im_end|>\n<|im_start|>user\n{augmented_prompt}<|im_end|>\n<|im_start|>assistant\n"
+
     try:
-        from llama_cpp import Llama
+        if GLOBAL_LLM is None:
+            raise FileNotFoundError("Local AI engine is not running. Please check if your .gguf file is inside the model/ folder.")
 
-        model_path = resolve_model_path()
-        if model_path is None:
-            raise FileNotFoundError("No GGUF model was found in the model/ directory.")
-
-        threads = max(1, min(8, os.cpu_count() or 1))
-        llm = Llama(
-            model_path=str(model_path),
-            n_ctx=2048,
-            n_threads=threads,
-            verbose=False,
-        )
-        response = llm(
-            augmented_prompt,
-            max_tokens=220,
-            temperature=0.2,
-            stop=["<|im_end|>", "</s>"],
+        response = GLOBAL_LLM(
+            full_prompt,
+            max_tokens=220,  # Locked tightly at 220 tokens
+            temperature=0.0, 
+            stop=["<|im_end|>", "</s>"], 
             echo=False,
         )
         text = response["choices"][0]["text"].strip()
-        return text or _offline_fallback(prompt_text)
-    except Exception:
-        return _generate_via_http(augmented_prompt, prompt_text)
+        return text or "YieldGuard could not generate a local response based on current parameters."
+    except Exception as e:
+        return f"YieldGuard Local Execution Error: {str(e)}"
 
 
-def _generate_via_http(augmented_prompt: str, prompt_text: str) -> str:
-    payload = {
-        "messages": [
-            {"role": "system", "content": "You are YieldGuard, a helpful agricultural assistant."},
-            {"role": "user", "content": augmented_prompt},
-        ],
-        "temperature": 0.2,
-        "max_tokens": 220,
-        "stream": False,
-    }
+def generate_reply_stream(prompt: str) -> Generator[str, None, None]:
+    """Yields text tokens in real time directly to your FastAPI backend server."""
+    prompt_text = (prompt or "").strip()
+    if not prompt_text:
+        return
+
+    augmented_prompt = augment_prompt(prompt_text)
+    
+    # FIXED: Tight length constraints added to structure compact responses under 220 tokens
+    system_instruction = (
+    "You are YieldGuard, a strict local agricultural expert assistant.\n"
+    "Your ONLY job is to answer farming queries accurately.\n"
+    "CRITICAL STRUCTURE RULES:\n"
+    "1. Focus strictly on farming, crop management, soil, weather, and agriculture.\n"
+    "2. ALWAYS write a brief, clear introductory sentence explaining the overall situation BEFORE listing any points.\n"
+    "3. Provide exactly 4 to 6 clear points. Keep descriptions very short to stay under your 220-token limit.\n"
+    "4. DYNAMIC FORMATTING: If the user asks a process or action question ('How do I...'), format the list using numerical markers ('1. ', '2. ')and they must still be numbered ('1. ', '2. ') even when you are done. If the user asks a conceptual question ('Why is...'), format the list using bullet markers ('- ').\n"
+    "5. If you cannot answer based on agricultural knowledge, reply: 'No relevant farming data found.'"
+)
+
+    full_prompt = f"<|im_start|>system\n{system_instruction}<|im_end|>\n<|im_start|>user\n{augmented_prompt}<|im_end|>\n<|im_start|>assistant\n"
 
     try:
-        response = requests.post(LLAMA_CPP_URL, json=payload, timeout=120)
-        response.raise_for_status()
-    except requests.RequestException:
-        return _offline_fallback(prompt_text)
+        if GLOBAL_LLM is None:
+            raise FileNotFoundError("Local AI engine is not running. Please check if your .gguf file is inside the model/ folder.")
 
-    try:
-        data = response.json()
-    except ValueError:
-        return _offline_fallback(prompt_text)
-
-    choices = data.get("choices", [])
-    if not choices:
-        return _offline_fallback(prompt_text)
-
-    message = choices[0].get("message", {})
-    text = message.get("content", "")
-    return text.strip() or _offline_fallback(prompt_text)
-
-
-def _offline_fallback(prompt: str) -> str:
-    prompt_lower = prompt.lower()
-
-    if any(keyword in prompt_lower for keyword in ["disease", "pest", "fungus", "blight", "rot"]):
-        return (
-            "Inspect the affected plants closely and isolate any severely infected samples. "
-            "Remove damaged tissue, improve airflow, and avoid wetting the foliage overnight."
+        response_stream = GLOBAL_LLM(
+            full_prompt,
+            max_tokens=220,  # Locked tightly at 220 tokens
+            temperature=0.0,
+            stop=["<|im_end|>", "</s>"], 
+            echo=False,
+            stream=True  
         )
-
-    if any(keyword in prompt_lower for keyword in ["soil", "fertilizer", "nutrient", "compost"]):
-        return (
-            "Test the soil before adding fertilizer, then apply balanced nutrients based on the results. "
-            "Avoid over-application and keep moisture consistent."
-        )
-
-    if any(keyword in prompt_lower for keyword in ["water", "irrigation", "drought", "rain"]):
-        return (
-            "Water deeply but infrequently so roots grow downward and the soil stays aerated. "
-            "Adjust based on rainfall and crop stage."
-        )
-
-    if any(keyword in prompt_lower for keyword in ["market", "price", "harvest", "storage"]):
-        return (
-            "Plan harvest timing around maturity and market demand, then dry and store produce under clean, dry conditions."
-        )
-
-    if any(keyword in prompt_lower for keyword in ["crop", "plant", "seed", "field"]):
-        return (
-            "Use healthy seed, prepare the field well, and monitor for pests or nutrient stress early."
-        )
-
-    return (
-        "A practical first step is to observe the crops closely, note the symptoms, and compare them with local extension guidance before applying treatment."
-    )
+        
+        has_content = False
+        for chunk in response_stream:
+            choices = chunk.get("choices", [])
+            if choices and len(choices) > 0:
+                token = choices[0].get("text", "")
+                if token:
+                    has_content = True
+                    yield token
+                
+        if not has_content:
+            yield "No response generated by the local AI engine."
+            
+    except Exception as e:
+        yield f"YieldGuard Local Streaming Error: {str(e)}"

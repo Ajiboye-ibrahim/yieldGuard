@@ -11,20 +11,21 @@ function setStatus(text, type = "normal") {
 }
 
 function clearMessages() {
-  messages.innerHTML = ""; //n
+  messages.innerHTML = "";
 }
 
 function showEmptyState() {
   clearMessages();
   const emptyState = document.createElement("div");
   emptyState.className = "empty-state";
-  emptyState.textContent = "YieldGuard's response will appear here."; //response
+  emptyState.textContent = "YieldGuard's response will appear here.";
   messages.appendChild(emptyState);
 }
 
 function addMessage(label, text, type = "normal") {
   const message = document.createElement("article");
-  message.className = `message ${type}`;
+  // FIXED: No character escapes so the user background styling maps cleanly
+  message.className = "message " + type;
 
   const messageLabel = document.createElement("p");
   messageLabel.className = "message-label";
@@ -36,23 +37,11 @@ function addMessage(label, text, type = "normal") {
 
   message.append(messageLabel, messageText);
   messages.appendChild(message);
-}
-
-function addFormattedMessage(label, text) {
-  const message = document.createElement("article");
-  message.className = "message";
-
-  const messageLabel = document.createElement("p");
-  messageLabel.className = "message-label";
-  messageLabel.textContent = label;
-
-  message.append(messageLabel, formatResponseText(text));
-  messages.appendChild(message);
+  return messageText;
 }
 
 function appendParagraph(container, lines) {
   if (!lines.length) return;
-
   const paragraph = document.createElement("p");
   appendInlineMarkdown(paragraph, lines.join(" "));
   container.appendChild(paragraph);
@@ -61,15 +50,12 @@ function appendParagraph(container, lines) {
 
 function appendList(container, items, ordered = false) {
   if (!items.length) return;
-
   const list = document.createElement(ordered ? "ol" : "ul");
-
   items.forEach((item) => {
     const listItem = document.createElement("li");
     appendInlineMarkdown(listItem, item);
     list.appendChild(listItem);
   });
-
   container.appendChild(list);
   items.length = 0;
 }
@@ -83,6 +69,7 @@ function appendCodeBlock(container, lines) {
 }
 
 function appendInlineMarkdown(parent, text) {
+  if (!text) return;
   const pattern = /(\*\*[^*]+\*\*|`[^`]+`)/g;
   let lastIndex = 0;
   let match;
@@ -98,11 +85,9 @@ function appendInlineMarkdown(parent, text) {
     const element = token.startsWith("**")
       ? document.createElement("strong")
       : document.createElement("code");
-
     element.textContent = token.startsWith("**")
       ? token.slice(2, -2)
       : token.slice(1, -1);
-
     parent.appendChild(element);
     lastIndex = pattern.lastIndex;
   }
@@ -156,8 +141,8 @@ function formatResponseText(text) {
       appendParagraph(container, paragraphLines);
       appendList(container, bulletItems);
       appendList(container, numberedItems, true);
-
       const heading = document.createElement("h3");
+      // FIXED: Safely read the clean string value out of group capture index 1
       appendInlineMarkdown(heading, headingMatch[1]);
       container.appendChild(heading);
       return;
@@ -167,6 +152,7 @@ function formatResponseText(text) {
     if (bulletMatch) {
       appendParagraph(container, paragraphLines);
       appendList(container, numberedItems, true);
+      // FIXED: Safely read the clean string value out of group capture index 1
       bulletItems.push(bulletMatch[1]);
       return;
     }
@@ -175,12 +161,11 @@ function formatResponseText(text) {
     if (numberedMatch) {
       appendParagraph(container, paragraphLines);
       appendList(container, bulletItems);
+      // FIXED: Safely read the clean string value out of group capture index 1
       numberedItems.push(numberedMatch[1]);
       return;
     }
 
-    appendList(container, bulletItems);
-    appendList(container, numberedItems, true);
     paragraphLines.push(line);
   });
 
@@ -201,60 +186,54 @@ function formatResponseText(text) {
   return container;
 }
 
-async function askGemini(prompt) {
-  const response = await fetch("/api/generate", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ prompt }),
-  });
-
-  let data = {};
-  try {
-    data = await response.json();
-  } catch (error) {
-    data = {};
-  }
-
-  if (!response.ok) {
-    const message =
-      data?.detail || data?.error?.message || "The request failed.";
-    throw new Error(message);
-  }
-
-  const text = data.text?.trim();
-
-  if (!text) {
-    throw new Error("YieldGuard returned a response, but no text was found.");
-  }
-
-  return text;
-}
-
+// --- SUBMIT HANDLING STREAM READER GATEWAY ---
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-
   const prompt = promptInput.value.trim();
-
-  clearMessages();
 
   if (!prompt) {
     setStatus("Missing prompt", "error");
+    clearMessages();
     addMessage("Error", "Please type a prompt before sending.", "error");
     return;
   }
 
+  clearMessages();
   addMessage("You", prompt, "user");
-  addMessage("YieldGuard", "Thinking...");
-  setStatus("Loading...");
+
+  const responseTextBox = addMessage("YieldGuard", "");
+  setStatus("YieldGuard is typing...");
   sendButton.disabled = true;
 
   try {
-    const reply = await askGemini(prompt);
-    clearMessages();
-    addMessage("You", prompt, "user");
-    addFormattedMessage("YieldGuard", reply);
+    const response = await fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP Error status: ${response.status}`);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder("utf-8");
+    let completeResponseText = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      const tokenChunk = decoder.decode(value, { stream: true });
+      completeResponseText += tokenChunk;
+
+      responseTextBox.textContent = completeResponseText;
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    const formattedDiv = formatResponseText(completeResponseText);
+    responseTextBox.replaceWith(formattedDiv);
+
     setStatus("Done");
   } catch (error) {
     clearMessages();
@@ -263,6 +242,17 @@ form.addEventListener("submit", async (event) => {
     setStatus("Error", "error");
   } finally {
     sendButton.disabled = false;
+    promptInput.value = "";
+    promptInput.focus();
+  }
+});
+
+promptInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    if (!sendButton.disabled) {
+      form.requestSubmit();
+    }
   }
 });
 

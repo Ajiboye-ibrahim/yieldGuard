@@ -74,16 +74,6 @@ h2 {
   line-height: 1.6;
 }
 
-/* .notice {
-  margin: 18px 0 22px;
-  padding: 12px 14px;
-  border: 1px solid #fbbf24;
-  border-radius: 8px;
-  background: var(--warning-soft);
-  color: var(--warning);
-  line-height: 1.45;
-} */
-
 .composer {
   display: grid;
   gap: 12px;
@@ -222,27 +212,24 @@ button.secondary:hover {
   font-weight: 700;
 }
 
-.message-text,
-.formatted-response {
+.message-text {
+  margin: 0;
   color: var(--text);
   white-space: pre-wrap;
   line-height: 1.6;
 }
 
-.message-text {
-  margin: 0;
-}
-
+/* FIXED: Reconfigured text container so list structures can handle sequence numbers dynamically */
 .formatted-response {
+  color: var(--text);
+  line-height: 1.6;
   display: grid;
   gap: 12px;
 }
 
-.formatted-response p,
-.formatted-response ul,
-.formatted-response ol,
-.formatted-response pre {
+.formatted-response p {
   margin: 0;
+  white-space: pre-wrap; /* Keeps normal text lines structured gracefully */
 }
 
 .formatted-response h3 {
@@ -256,16 +243,30 @@ button.secondary:hover {
   color: #0f172a;
 }
 
-.formatted-response ul,
+/* FIXED: Re-enables implicit decimal numbers for markdown list elements */
 .formatted-response ol {
-  padding-left: 22px;
+  margin: 0;
+  padding-left: 24px;
+  list-style-type: decimal !important;
+}
+
+.formatted-response ul {
+  margin: 0;
+  padding-left: 24px;
+  list-style-type: disc !important;
+}
+
+.formatted-response li {
+  margin: 0;
+  padding-left: 4px;
 }
 
 .formatted-response li + li {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .formatted-response pre {
+  margin: 0;
   overflow-x: auto;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
