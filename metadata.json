@@ -1,6 +1,6 @@
 {
   "team_id": "YieldGuard",
-  "domain": "Agriculture",
+  "domain": "agriculture",
   "language_scope": ["en"],
   "african_alpha_claim": true,
   "budget_laptop_claim": true,
@@ -12,7 +12,7 @@
   "cross_disciplinary_pairing": {
     "discipline": "Agriculture",
     "load_bearing": true,
-    "description": "Brief description of how your model serves a real-world domain."
+    "description": "YieldGuard runs fully offline on 8GB commodity laptops to provide localized crop disease diagnosis, soil management, and pest mitigation instructions for smallholder farmers in areas with zero cellular connectivity."
   },
   "test_prompts": [
     {

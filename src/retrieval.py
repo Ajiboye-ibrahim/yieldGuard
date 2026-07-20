@@ -31,7 +31,7 @@ GLOBAL_LLM = None
 try:
     _model_path = resolve_model_path()
     if _model_path and _model_path.exists():
-        _threads = max(1, min(4, (os.cpu_count() or 2) // 2))
+        _threads = max(1, min(3, ((os.cpu_count() or 2) // 2) - 1 if (os.cpu_count() or 2) > 2 else 1))
         GLOBAL_LLM = Llama(
             model_path=str(_model_path),
             n_ctx=2048,
@@ -52,16 +52,16 @@ def generate_reply_stream(prompt: str) -> Generator[str, None, None]:
 
     augmented_prompt = augment_prompt(prompt_text)
     
-    # SYSTEM PROMPT: Locked to include your exact high-utility structure rule
     system_instruction = (
         "You are YieldGuard, a strict local agricultural expert assistant.\n"
         "Your ONLY job is to answer farming queries accurately.\n"
         "CRITICAL STRUCTURE RULES:\n"
         "1. Focus strictly on farming, crop management, soil, weather, and agriculture.\n"
         "2. ALWAYS write a brief, clear introductory sentence explaining the overall situation BEFORE listing any points.\n"
-        "3. DYNAMIC FORMATTING: If the user asks a process or action question ('How do I...'), format the list using numerical markers ('1. ', '2. ') and they must still be numbered ('1. ', '2. ') even when you are done. If the user asks a conceptual question ('Why is...'), format the list using bullet markers ('- ').\n"
-        "4. Provide strictly exactly 3 to 5 clear points or list. Keep descriptions very short to stay under 240-token limit.\n"
-        "5. If you cannot answer based on agricultural knowledge, reply: 'No relevant farming data found.'"
+        "3. DYNAMIC FORMATTING: If the user asks a process or action question ('How do I...'), format the list using numerical markers ('1. ', '2. ') and they must still be numbered ('1. ', '2. ') even when you are done listing. If the user asks a conceptual question ('Why is...'), format the list using bullet markers ('- ').\n"
+        "4. Provide strictly exactly 4 to 5 clear points if available when listing. Keep descriptions very short to stay under 240-token limit and make sure you meaningfully complete what you are saying within the context window and never stop midway if a point.\n"
+        "5. If you cannot answer based on agricultural knowledge, reply: 'No relevant farming data found.'\n"
+        "6. ALWAYS write a brief summary or conclusion after you are done answering at the end."
     )
     full_prompt = f"<|im_start|>system\n{system_instruction}<|im_end|>\n<|im_start|>user\n{augmented_prompt}<|im_end|>\n<|im_start|>assistant\n"
 
@@ -71,7 +71,7 @@ def generate_reply_stream(prompt: str) -> Generator[str, None, None]:
 
         response_stream = GLOBAL_LLM(
             full_prompt,
-            max_tokens=380,
+            max_tokens=510,
             temperature=0.0,
             stop=["<|im_end|>", "</s>"], 
             echo=False,
