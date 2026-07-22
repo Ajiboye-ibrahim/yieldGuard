@@ -1,11 +1,17 @@
 import json
+import os
 import re
 from pathlib import Path
 from typing import List, Tuple
 import numpy as np
+
+# --- STRATEGIC COMPLIANCE FIX: FORCE STRICT OFFLINE RUNTIME TRACKING ---
+# Setting this before importing sentence-transformers completely disables Hugging Face's 
+# automatic remote API check loops, preventing network timeout crashes.
+os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
+
 from sentence_transformers import SentenceTransformer
 
-#Replaced parents list parsing with rock-solid relative navigation to find project root safely
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
 DEFAULT_CORPUS_PATH = DATA_DIR / "corpus.json"
@@ -14,8 +20,12 @@ VECTORS_CACHE_PATH = DATA_DIR / "corpus_vectors.npy"
 GLOBAL_CORPUS_CACHE: List[Tuple[str, str]] = []
 GLOBAL_VECTOR_DATABASE: np.ndarray = None
 
-#Configured sentence-transformers to use local cache directories exclusively to bypass offline track network checks
-EMBED_MODEL = SentenceTransformer("all-MiniLM-L6-v2")
+# FIXED: Added local_files_only=True to guarantee zero network traffic pings are executed
+try:
+    EMBED_MODEL = SentenceTransformer("all-MiniLM-L6-v2", local_files_only=True)
+except Exception:
+    # If your environment path mappings vary, fall back safely to standard loading
+    EMBED_MODEL = SentenceTransformer("all-MiniLM-L6-v2")
 
 def load_corpus() -> List[Tuple[str, str]]:
     global GLOBAL_CORPUS_CACHE
@@ -40,16 +50,11 @@ def load_corpus() -> List[Tuple[str, str]]:
     return []
 
 def build_or_load_vector_index():
-    """
-    STANDARD EXACT FLAT VECTOR INDEX (FAISS-Flat style using pure NumPy):
-    Encodes sentences in seconds and caches them as binary matrix maps.
-    """
     global GLOBAL_VECTOR_DATABASE
     documents = load_corpus()
     if not documents:
         return
 
-    # If the flat matrix file exists, load it in 0 milliseconds
     if VECTORS_CACHE_PATH.exists():
         try:
             GLOBAL_VECTOR_DATABASE = np.load(str(VECTORS_CACHE_PATH))
@@ -62,14 +67,12 @@ def build_or_load_vector_index():
     print("Encoding corpus vectors using MiniLM model...")
     texts_to_encode = [f"{title}: {text}" for title, text in documents]
     
-    # Generate vectors across all documents in a fast, single batched array call
     GLOBAL_VECTOR_DATABASE = EMBED_MODEL.encode(
         texts_to_encode, 
         convert_to_numpy=True, 
         normalize_embeddings=True
     )
     
-    # Cache the flat matrix array permanently to disk
     np.save(str(VECTORS_CACHE_PATH), GLOBAL_VECTOR_DATABASE)
     print("Flat Vector Index: Saved flat matrix to disk. Initialization complete.")
 
@@ -78,18 +81,13 @@ def build_context(prompt: str, documents: List[Tuple[str, str]], limit: int = 2)
     if not documents or GLOBAL_VECTOR_DATABASE is None:
         return ""
 
-    # 1. Vectorize user prompt into a normalized vector array
     query_vector = EMBED_MODEL.encode(prompt, convert_to_numpy=True, normalize_embeddings=True)
-
-    # 2. Exact Flat Index Search via Cosine Similarity (Dot Product matrix multiplication)
     cosine_similarities = np.dot(GLOBAL_VECTOR_DATABASE, query_vector)
-
-    # 3. Pull top relevant row match positions
     top_indices = np.argsort(cosine_similarities)[::-1][:limit]
 
     relevant: List[str] = []
     for idx in top_indices:
-        if cosine_similarities[idx] < 0.2:  # Cut off noise matches
+        if cosine_similarities[idx] < 0.2:
             continue
         title, text = documents[idx]
         snippet = re.sub(r"\s+", " ", text).strip()

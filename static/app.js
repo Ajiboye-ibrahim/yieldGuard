@@ -72,7 +72,7 @@ function appendInlineMarkdown(parent, text) {
       );
     }
 
-    const token = match[0];
+    const token = match[0]; // Extract the full matched string token explicitly
     const element = token.startsWith("**")
       ? document.createElement("strong")
       : document.createElement("code");
@@ -88,6 +88,7 @@ function appendInlineMarkdown(parent, text) {
   }
 }
 
+// FIXED: SMART FORMATTER THAT GROUPS LIST ITEMS ACROSS BLANK LINES
 function formatResponseText(text) {
   const container = document.createElement("div");
   container.className = "formatted-response";
@@ -99,18 +100,20 @@ function formatResponseText(text) {
   text.split("\n").forEach((rawLine) => {
     const line = rawLine.trim();
 
+    // If it's a blank line, look behind to see if we are tracking paragraphs.
+    // We do NOT flush active lists on empty lines to handle spacing gracefully.
     if (!line) {
       appendParagraph(container, paragraphLines);
-      appendList(container, bulletItems);
-      appendList(container, numberedItems, true);
       return;
     }
 
     const headingMatch = line.match(/^#{1,3}\s+(.+)$/);
     if (headingMatch) {
+      // Content transition: Flush everything else out before adding a header
       appendParagraph(container, paragraphLines);
       appendList(container, bulletItems);
       appendList(container, numberedItems, true);
+
       const heading = document.createElement("h3");
       appendInlineMarkdown(heading, headingMatch[1]);
       container.appendChild(heading);
@@ -119,23 +122,32 @@ function formatResponseText(text) {
 
     const bulletMatch = line.match(/^[-*•]\s+(.+)$/);
     if (bulletMatch) {
+      // Content transition: Flush normal paragraphs and numbered lists first
       appendParagraph(container, paragraphLines);
       appendList(container, numberedItems, true);
+
       bulletItems.push(bulletMatch[1]);
       return;
     }
 
     const numberedMatch = line.match(/^\d+\.\s+(.+)$/);
     if (numberedMatch) {
+      // Content transition: Flush normal paragraphs and bullet lists first
       appendParagraph(container, paragraphLines);
       appendList(container, bulletItems);
+
+      // Extract capture group 1 (the text after the number) so the browser can count natively
       numberedItems.push(numberedMatch[1]);
       return;
     }
 
+    // It's a standard text line. If we were collecting lists, flush them out now.
+    appendList(container, bulletItems);
+    appendList(container, numberedItems, true);
     paragraphLines.push(line);
   });
 
+  // Final pipeline flush at the end of the text stream
   appendParagraph(container, paragraphLines);
   appendList(container, bulletItems);
   appendList(container, numberedItems, true);
@@ -218,7 +230,6 @@ promptInput.addEventListener("keydown", (event) => {
   }
 });
 
-// FIXED: Clears internal message tracking nodes explicitly before restoring empty placeholder markup layout
 clearButton.addEventListener("click", () => {
   promptInput.value = "";
   clearMessages();

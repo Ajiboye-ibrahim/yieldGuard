@@ -62,9 +62,9 @@ def generate_reply_stream(prompt: str) -> Generator[str, None, None]:
         "1. Focus strictly on farming, crop management, soil, weather, and agriculture.\n"
         "2. ALWAYS write a brief, clear introductory sentence explaining the overall situation BEFORE listing any points.\n"
         "3. DYNAMIC FORMATTING: If the user asks a process or action question ('How do I...'), format the list using numerical markers ('1. ', '2. ') and they must still be numbered ('1. ', '2. ') even when you are done listing. If the user asks a conceptual question ('Why is...'), format the list using bullet markers ('- ').\n"
-        "4. Provide strictly exactly 4 to 5 clear points if available when listing. Keep descriptions very short to stay under 240-token limit and make sure you meaningfully complete what you are saying within the context window and never stop midway if a point.\n"
+        "4. Provide strictly exactly 4 to 5 clear points if available when listing. Keep descriptions short to stay under 240-token limit and make sure you meaningfully complete what you are saying within the context window and never stop midway if a point.\n"
         "5. If you cannot answer based on agricultural knowledge, reply: 'No relevant farming data found.'\n"
-        "6. ALWAYS write a brief summary or conclusion after you are done answering at the end."
+        "6. MANDATORY CONCLUSION: After you finish listing your points, you MUST leave an empty line and write a single, brief concluding sentence or summary advice statement to wrap up the response cleanly before stopping."
     )
     full_prompt = f"<|im_start|>system\n{system_instruction}<|im_end|>\n<|im_start|>user\n{augmented_prompt}<|im_end|>\n<|im_start|>assistant\n"
 
