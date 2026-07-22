@@ -218,8 +218,10 @@ promptInput.addEventListener("keydown", (event) => {
   }
 });
 
+// FIXED: Clears internal message tracking nodes explicitly before restoring empty placeholder markup layout
 clearButton.addEventListener("click", () => {
   promptInput.value = "";
+  clearMessages();
   setStatus("Ready");
   showEmptyState();
   promptInput.focus();

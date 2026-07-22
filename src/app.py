@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -8,21 +9,39 @@ from fastapi.responses import StreamingResponse
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
-ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = ROOT / "src"
+# FIXED: Replaced array index indexing with rock-solid explicit path parent resolution
+SRC_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = SRC_DIR.parent
+
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from rag import load_corpus
+from rag import load_corpus, build_or_load_vector_index
 from retrieval import generate_reply_stream 
 
-STATIC_DIR = ROOT / "static"
-TEMPLATES_DIR = ROOT / "templates"
+STATIC_DIR = PROJECT_ROOT / "static"
+TEMPLATES_DIR = PROJECT_ROOT / "templates"
+
+# FIXED: Replaced deprecated on_event tracking hooks with modern, clean context manager lifespans
+DOCUMENTS_COUNT = 0
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global DOCUMENTS_COUNT
+    try:
+        corpus = load_corpus()
+        DOCUMENTS_COUNT = len(corpus)
+        # Pre-build or load your flat numpy vector index matrix file right at startup
+        build_or_load_vector_index()
+        print(f"Speed Optimization: Built active RAM links with {DOCUMENTS_COUNT} corpus files.")
+    except Exception as e:
+        print(f"Startup Lifespan Warning: {e}")
+    yield
 
 class GenerateRequest(BaseModel):
     prompt: str
 
-app = FastAPI(title="YieldGuard", version="1.0.0")
+app = FastAPI(title="YieldGuard", version="1.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -35,18 +54,6 @@ app.add_middleware(
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
-DOCUMENTS_COUNT = 0
-
-@app.on_event("startup")
-async def startup_event():
-    global DOCUMENTS_COUNT
-    try:
-        corpus = load_corpus()
-        DOCUMENTS_COUNT = len(corpus)
-        print(f"Speed Optimization: Built active RAM links with {DOCUMENTS_COUNT} corpus files.")
-    except Exception as e:
-        print(f"Startup Warning: {e}")
-
 @app.get("/", include_in_schema=False)
 async def index(request: Request):
     return templates.TemplateResponse(request, "index.html")
@@ -57,7 +64,7 @@ async def health():
         "status": "ok",
         "model": "llama.cpp",
         "corpus_documents": DOCUMENTS_COUNT,
-        "corpus_dir": str((ROOT / "data").resolve()),
+        "corpus_dir": str((PROJECT_ROOT / "data").resolve()),
     }
 
 @app.post("/api/generate")
