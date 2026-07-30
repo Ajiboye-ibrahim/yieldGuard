@@ -1,0 +1,49 @@
+{
+  "team_id": "YieldGuard",
+  "verdict": "flag",
+  "checks": [
+    {
+      "field": "memory.peak_rss_mb",
+      "submission": 1454.62,
+      "audit": 1685.4,
+      "delta_pct": 15.87,
+      "tolerance_pct": 15.0,
+      "status": "flag"
+    },
+    {
+      "field": "memory.steady_state_rss_mb",
+      "submission": 1417.67,
+      "audit": 1376.76,
+      "delta_pct": -2.89,
+      "tolerance_pct": 15.0,
+      "status": "pass"
+    },
+    {
+      "field": "throughput.tokens_per_second_generation",
+      "submission": 7.9,
+      "audit": 8.05,
+      "delta_pct": 1.9,
+      "tolerance_pct": 25.0,
+      "status": "pass"
+    },
+    {
+      "field": "throughput.first_token_latency_ms",
+      "submission": 18511.41,
+      "audit": 21994.08,
+      "delta_pct": 18.81,
+      "tolerance_pct": 25.0,
+      "status": "pass"
+    }
+  ],
+  "accuracy_audit": [
+    {
+      "benchmark": "arc_easy",
+      "dataset_version": "lm-eval-harness",
+      "language": "en",
+      "samples": 50,
+      "score": 0.78,
+      "metric": "acc_norm"
+    }
+  ],
+  "notes": []
+}

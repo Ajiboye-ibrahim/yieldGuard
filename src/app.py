@@ -9,7 +9,6 @@ from fastapi.responses import StreamingResponse
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
-# FIXED: Replaced array index indexing with rock-solid explicit path parent resolution
 SRC_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SRC_DIR.parent
 
@@ -22,7 +21,6 @@ from retrieval import generate_reply_stream
 STATIC_DIR = PROJECT_ROOT / "static"
 TEMPLATES_DIR = PROJECT_ROOT / "templates"
 
-# FIXED: Replaced deprecated on_event tracking hooks with modern, clean context manager lifespans
 DOCUMENTS_COUNT = 0
 
 @asynccontextmanager
@@ -31,7 +29,6 @@ async def lifespan(app: FastAPI):
     try:
         corpus = load_corpus()
         DOCUMENTS_COUNT = len(corpus)
-        # Pre-build or load your flat numpy vector index matrix file right at startup
         build_or_load_vector_index()
         print(f"Speed Optimization: Built active RAM links with {DOCUMENTS_COUNT} corpus files.")
     except Exception as e:

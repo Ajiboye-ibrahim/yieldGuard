@@ -5,9 +5,7 @@ from pathlib import Path
 from typing import List, Tuple
 import numpy as np
 
-# --- STRATEGIC COMPLIANCE FIX: FORCE STRICT OFFLINE RUNTIME TRACKING ---
-# Setting this before importing sentence-transformers completely disables Hugging Face's 
-# automatic remote API check loops, preventing network timeout crashes.
+
 os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
 
 from sentence_transformers import SentenceTransformer
@@ -20,11 +18,9 @@ VECTORS_CACHE_PATH = DATA_DIR / "corpus_vectors.npy"
 GLOBAL_CORPUS_CACHE: List[Tuple[str, str]] = []
 GLOBAL_VECTOR_DATABASE: np.ndarray = None
 
-# FIXED: Added local_files_only=True to guarantee zero network traffic pings are executed
 try:
     EMBED_MODEL = SentenceTransformer("all-MiniLM-L6-v2", local_files_only=True)
 except Exception:
-    # If your environment path mappings vary, fall back safely to standard loading
     EMBED_MODEL = SentenceTransformer("all-MiniLM-L6-v2")
 
 def load_corpus() -> List[Tuple[str, str]]:
@@ -39,7 +35,7 @@ def load_corpus() -> List[Tuple[str, str]]:
             if isinstance(payload, list):
                 for item in payload:
                     if isinstance(item, dict):
-                        title = str(item.get("title") or "Untitled")
+                        title = str(item.get("title") or item.get("source_file") or "Untitled")
                         text = str(item.get("text", ""))
                         if text.strip():
                             documents.append((title, text.strip()))

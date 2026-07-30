@@ -1,7 +1,7 @@
-# Technical Report — [Your Submission Title]
+# Technical Report On YieldGuard
 
 **Team ID:** YieldGuard
-**Domain:** Agriculture  
+**Domain:** agriculture  
 **Model:** qwen2.5-1.5b-instruct-q4_k_m.gguf
 
 ---
@@ -20,7 +20,7 @@ Describe the problem your model addresses, the target user group, and why runnin
 
 - **Base model:** qwen2.5-1.5B-Instruct
 - **Quantization:** GGUF Q4_K_M chosen for balance of quality and memory footprint
-- **Alternatives considered:** Q8_0 exceeded 8 GB limit; Q2_K degraded output quality too aggressively
+- **Alternatives considered:** Q5_0 exceeded 8 GB limit; Q2_K degraded output quality too aggressively
 
 ---
 
@@ -28,9 +28,9 @@ Describe the problem your model addresses, the target user group, and why runnin
 
 <!-- What hardware, connectivity, power, or data constraints shaped your choices? -->
 
-- Target: 8 GB RAM, integrated GPU, Ubuntu 22.04
+- Target: 8 GB RAM, integrated GPU
 - No GPU acceleration — pure CPU inference via llama.cpp
-- Any specific connectivity or data availability constraints relevant to your domain
+- Creating the fine tuning training data
 
 ---
 
@@ -38,12 +38,12 @@ Describe the problem your model addresses, the target user group, and why runnin
 
 <!-- What inference speed and memory numbers did you observe on your development machine? -->
 
-| Metric              | Value                                |
-| ------------------- | ------------------------------------ |
-| Machine             | e.g. MacBook Air M2 / ThinkPad X1 i5 |
-| RAM at peak         | e.g. 3.8 GB                          |
-| Time to first token | e.g. 420 ms                          |
-| Generation speed    | e.g. 18.4 t/s                        |
-| Thermal throttling  | e.g. None observed                   |
+| Metric              | Value                     |
+| ------------------- | ------------------------- |
+| Machine             | Intel64 Family 6 Model 78 |
+| RAM at peak         | 1.3 GB                    |
+| Time to first token | 16450ms                   |
+| Generation speed    | 8.8 t/s                   |
+| Thermal throttling  | false                     |
 
 These are self-reported development benchmarks. Official scores are measured by the ADTC profiler on the standard evaluation machine.

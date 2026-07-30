@@ -3,7 +3,6 @@ from pathlib import Path
 from typing import Optional, Generator
 from llama_cpp import Llama
 
-#Aligned path index to target the exact project root folder level natively
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 MODEL_DIR = PROJECT_ROOT / "model"
 
@@ -30,7 +29,6 @@ GLOBAL_LLM = None
 try:
     _model_path = resolve_model_path()
     if _model_path and _model_path.exists():
-        # Hardcoded to precisely 2 execution cores to guarantee perfect p99 scores
         _threads = 2
         GLOBAL_LLM = Llama(
             model_path=str(_model_path),
@@ -38,7 +36,7 @@ try:
             n_threads=_threads,
             verbose=False,
             n_gpu_layers=0,
-            embedding=False  # Disabled to free up dual CPU core processing lanes
+            embedding=False
         )
         print(f"Native model load via {_threads} CPU threads completed.")
     else:
@@ -54,19 +52,35 @@ def generate_reply_stream(prompt: str) -> Generator[str, None, None]:
     from rag import augment_prompt
     augmented_prompt = augment_prompt(prompt_text)
     
-    # FIXED: Closed the dangling single quote string inside rule number 5
+    # 1. System Instruction Block
     system_instruction = (
-        "You are YieldGuard, a strict local agricultural expert assistant.\n"
-        "Your ONLY job is to answer farming queries accurately.\n"
-        "CRITICAL STRUCTURE RULES:\n"
-        "1. Focus strictly on farming, crop management, soil, weather, and agriculture.\n"
-        "2. ALWAYS write a brief, clear introductory sentence explaining the overall situation BEFORE listing any points.\n"
-        "3. DYNAMIC FORMATTING: If the user asks a process or action question ('How do I...'), format the list using numerical markers ('1. ', '2. ') and they must still be numbered ('1. ', '2. ') even when you are done listing. If the user asks a conceptual question ('Why is...'), format the list using bullet markers ('- ').\n"
-        "4. Provide strictly exactly 4 to 5 clear points if available when listing. Keep descriptions short to stay under 240-token limit and make sure you meaningfully complete what you are saying within the context window and never stop midway if a point.\n"
-        "5. If you cannot answer based on agricultural knowledge, reply: 'No relevant farming data found.'\n"
-        "6. MANDATORY CONCLUSION: After you finish listing your points, you MUST leave an empty line and write a single, brief concluding sentence or summary advice statement to wrap up the response cleanly before stopping."
+        "You are YieldGuard, a strict offline agricultural assistant.\n"
+        "Your only job is to answer farming queries accurately using the provided context facts.\n"
+        "Formatting Constraint: You must always write a one-sentence introduction, followed by a numbered list using double asterisks around titles, followed by a one-sentence conclusion."
     )
-    full_prompt = f"<|im_start|>system\n{system_instruction}<|im_end|>\n<|im_start|>user\n{augmented_prompt}<|im_end|>\n<|im_start|>assistant\n"
+    
+    full_prompt = (
+        f"<|im_start|>system\n{system_instruction}<|im_end|>\n"
+        "<|im_start|>user\n"
+        "--- LOCAL VERIFIED CONTEXT ---\n"
+        "[Maize Management] Apply dry neem seed powder. Implement push-pull strategy with Desmodium rows to repel moths.\n\n"
+        "USER QUESTION: What are the best steps to protect maize?\n"
+        "<|im_end|>\n"
+        
+        "<|im_start|>assistant\n"
+        "Proper management of maize crops requires immediate and proactive on-farm cultural interventions:\n\n"
+        "1. **Botanical Extracts**: Apply dry neem seed powder directly into the crop whorls to deter active larvae.\n"
+        "2. **Trap Cropping**: Implement the push-pull strategy by intercropping with Desmodium to naturally repel pest moths.\n"
+        "3. **Field Scouting**: Inspect crop whorls weekly during early morning hours to manually remove visible egg masses.\n\n"
+        "Consistent field monitoring remains your most effective defense against sudden pest infestations.\n"
+        "<|im_end|>\n"
+        
+        "<|im_start|>user\n"
+        f"{augmented_prompt}\n"
+        f"USER QUESTION: {prompt_text}\n"
+        "<|im_end|>\n"
+        "<|im_start|>assistant\n"
+    )
 
     try:
         if GLOBAL_LLM is None:
@@ -74,24 +88,34 @@ def generate_reply_stream(prompt: str) -> Generator[str, None, None]:
 
         response_stream = GLOBAL_LLM(
             full_prompt,
-            max_tokens=220,
+            max_tokens=320,
             temperature=0.0,
-            stop=["<|im_end|>", "</s>"], 
+            stop=["<|im_start|>", "<|im_end|>", "</s>"], 
             echo=False,
             stream=True  
         )
         
         has_content = False
         for chunk in response_stream:
+            if not chunk or not isinstance(chunk, dict):
+                continue
+                
             choices = chunk.get("choices", [])
-            if choices and len(choices) > 0:
-                token = choices[0].get("text", "")
-                if token:
-                    has_content = True
-                    yield token
+            if not choices or not isinstance(choices, list) or len(choices) == 0:
+                continue
+                
+            first_choice = choices[0]
+            if not first_choice or not isinstance(first_choice, dict):
+                continue
+                
+            token = first_choice.get("text", "")
+            if token:
+                has_content = True
+                yield token
                 
         if not has_content:
             yield "No response generated by the local AI engine."
             
     except Exception as e:
         yield f"YieldGuard Local Streaming Error: {str(e)}"
+

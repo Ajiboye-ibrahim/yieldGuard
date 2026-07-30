@@ -12,7 +12,7 @@
   "cross_disciplinary_pairing": {
     "discipline": "Agriculture",
     "load_bearing": true,
-    "description": "YieldGuard runs fully offline on 8GB commodity laptops to provide localized crop disease diagnosis, soil management, and pest mitigation instructions for smallholder farmers in areas with zero cellular connectivity."
+    "description": "YieldGuard runs fully offline to provide localized crop disease diagnosis, soil management, and pest mitigation instructions for smallholder farmers in areas with zero cellular connectivity."
   },
   "test_prompts": [
     {
