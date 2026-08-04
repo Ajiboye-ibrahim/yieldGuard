@@ -1,36 +1,36 @@
 {
   "team_id": "YieldGuard",
-  "verdict": "flag",
+  "verdict": "pass",
   "checks": [
     {
       "field": "memory.peak_rss_mb",
-      "submission": 1454.62,
-      "audit": 1685.4,
-      "delta_pct": 15.87,
+      "submission": 1400.31,
+      "audit": 1567.66,
+      "delta_pct": 11.95,
       "tolerance_pct": 15.0,
-      "status": "flag"
+      "status": "pass"
     },
     {
       "field": "memory.steady_state_rss_mb",
-      "submission": 1417.67,
-      "audit": 1376.76,
-      "delta_pct": -2.89,
+      "submission": 1371.56,
+      "audit": 1394.22,
+      "delta_pct": 1.65,
       "tolerance_pct": 15.0,
       "status": "pass"
     },
     {
       "field": "throughput.tokens_per_second_generation",
-      "submission": 7.9,
-      "audit": 8.05,
-      "delta_pct": 1.9,
+      "submission": 8.16,
+      "audit": 7.77,
+      "delta_pct": -4.78,
       "tolerance_pct": 25.0,
       "status": "pass"
     },
     {
       "field": "throughput.first_token_latency_ms",
-      "submission": 18511.41,
-      "audit": 21994.08,
-      "delta_pct": 18.81,
+      "submission": 21447.35,
+      "audit": 21065.31,
+      "delta_pct": -1.78,
       "tolerance_pct": 25.0,
       "status": "pass"
     }

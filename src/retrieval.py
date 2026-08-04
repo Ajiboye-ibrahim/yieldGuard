@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 from typing import Optional, Generator
 from llama_cpp import Llama
@@ -29,16 +30,24 @@ GLOBAL_LLM = None
 try:
     _model_path = resolve_model_path()
     if _model_path and _model_path.exists():
-        _threads = 2
+        cpu_count = os.cpu_count() or 4
+        _threads = max(2, min(4, cpu_count // 2)) 
+        _batch_threads = max(4, cpu_count)
+        
         GLOBAL_LLM = Llama(
             model_path=str(_model_path),
             n_ctx=2048,
+            n_batch=512,
             n_threads=_threads,
+            n_threads_batch=_batch_threads, 
+            flash_attn=True,
+            use_mmap=True,
+            use_mlock=False,
             verbose=False,
             n_gpu_layers=0,
             embedding=False
         )
-        print(f"Native model load via {_threads} CPU threads completed.")
+        print(f"Native model load via {_threads} CPU generation threads completed.")
     else:
         print("Error: No GGUF models located inside model/ pathway.")
 except Exception as _e:
@@ -50,33 +59,31 @@ def generate_reply_stream(prompt: str) -> Generator[str, None, None]:
         return
 
     from rag import augment_prompt
-    augmented_prompt = augment_prompt(prompt_text)
+    augmented_context = augment_prompt(prompt_text)
     
-    # 1. System Instruction Block
     system_instruction = (
         "You are YieldGuard, a strict offline agricultural assistant.\n"
         "Your only job is to answer farming queries accurately using the provided context facts.\n"
-        "Formatting Constraint: You must always write a one-sentence introduction, followed by a numbered list using double asterisks around titles, followed by a one-sentence conclusion."
+        "Constraint: Provide a comprehensive answer with a one-sentence introduction, followed by a numbered list of at least 4 distinct points, followed by a one-sentence conclusion or advise."
     )
     
     full_prompt = (
         f"<|im_start|>system\n{system_instruction}<|im_end|>\n"
         "<|im_start|>user\n"
         "--- LOCAL VERIFIED CONTEXT ---\n"
-        "[Maize Management] Apply dry neem seed powder. Implement push-pull strategy with Desmodium rows to repel moths.\n\n"
-        "USER QUESTION: What are the best steps to protect maize?\n"
+        "[Maize] Use neem powder. Intercrop with Desmodium rows. Apply push-pull strategy. Remove infested whorls manually.\n\n"
+        "USER QUESTION: How to protect maize?\n"
         "<|im_end|>\n"
-        
         "<|im_start|>assistant\n"
-        "Proper management of maize crops requires immediate and proactive on-farm cultural interventions:\n\n"
-        "1. **Botanical Extracts**: Apply dry neem seed powder directly into the crop whorls to deter active larvae.\n"
-        "2. **Trap Cropping**: Implement the push-pull strategy by intercropping with Desmodium to naturally repel pest moths.\n"
-        "3. **Field Scouting**: Inspect crop whorls weekly during early morning hours to manually remove visible egg masses.\n\n"
-        "Consistent field monitoring remains your most effective defense against sudden pest infestations.\n"
+        "Protecting your maize crops requires immediate, comprehensive management measures:\n\n"
+        "1. Botanical Extracts: Use neem seed powder directly into infested whorls.\n"
+        "2. Trap Cropping: Intercrop with Desmodium rows to naturally repel moths.\n"
+        "3. Companion Planting: Apply a local push-pull agricultural field configuration.\n"
+        "4. Manual Sanitation: Physically remove and destroy highly infested plant whorls.\n\n"
+        "Consistent field monitoring remains your best strategy for high yield protection.\n"
         "<|im_end|>\n"
-        
         "<|im_start|>user\n"
-        f"{augmented_prompt}\n"
+        f"{augmented_context}\n\n"
         f"USER QUESTION: {prompt_text}\n"
         "<|im_end|>\n"
         "<|im_start|>assistant\n"
@@ -85,11 +92,12 @@ def generate_reply_stream(prompt: str) -> Generator[str, None, None]:
     try:
         if GLOBAL_LLM is None:
             raise FileNotFoundError("Local model engine reference missing.")
-
         response_stream = GLOBAL_LLM(
             full_prompt,
-            max_tokens=320,
-            temperature=0.0,
+            max_tokens=512, 
+            temperature=0.0,      
+            top_p=1.0,            
+            min_p=0.0,            
             stop=["<|im_start|>", "<|im_end|>", "</s>"], 
             echo=False,
             stream=True  
@@ -101,14 +109,10 @@ def generate_reply_stream(prompt: str) -> Generator[str, None, None]:
                 continue
                 
             choices = chunk.get("choices", [])
-            if not choices or not isinstance(choices, list) or len(choices) == 0:
+            if not choices:
                 continue
                 
-            first_choice = choices[0]
-            if not first_choice or not isinstance(first_choice, dict):
-                continue
-                
-            token = first_choice.get("text", "")
+            token = choices[0].get("text", "") 
             if token:
                 has_content = True
                 yield token

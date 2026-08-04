@@ -21,10 +21,11 @@
 
 body {
   margin: 0;
-  min-height: 100vh;
+  height: 100vh;
   font-family: Arial, Helvetica, sans-serif;
   background: var(--bg);
   color: var(--text);
+  overflow-x: hidden;
 }
 
 button,
@@ -36,7 +37,8 @@ textarea {
 .app-shell {
   width: min(1120px, calc(100% - 32px));
   margin: 0 auto;
-  padding: 48px 0;
+  padding: 24px 0;
+  height: calc(100vh - 48px);
   display: grid;
   grid-template-columns: minmax(320px, 0.9fr) minmax(320px, 1.1fr);
   gap: 24px;
@@ -48,10 +50,14 @@ textarea {
   border-radius: 8px;
   box-shadow: var(--shadow);
   padding: 28px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .heading {
   margin-bottom: 18px;
+  flex: 0 0 auto;
 }
 
 h1,
@@ -75,12 +81,16 @@ h2 {
 }
 
 .composer {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
+  flex: 1;
+  min-height: 0;
 }
 
 label {
   font-weight: 700;
+  flex: 0 0 auto;
 }
 
 input,
@@ -95,8 +105,9 @@ textarea {
 }
 
 textarea {
-  resize: vertical;
-  min-height: 140px;
+  resize: none;
+  flex: 1;
+  min-height: 120px;
   line-height: 1.5;
 }
 
@@ -110,7 +121,8 @@ textarea:focus {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
-  margin-top: 6px;
+  margin-top: 12px;
+  flex: 0 0 auto;
 }
 
 button {
@@ -142,9 +154,9 @@ button.secondary:hover {
 }
 
 .response-panel {
-  min-height: 560px;
   display: flex;
   flex-direction: column;
+  height: 100%;
 }
 
 .response-header {
@@ -153,6 +165,7 @@ button.secondary:hover {
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 18px;
+  flex: 0 0 auto;
 }
 
 .status-badge {
@@ -172,12 +185,19 @@ button.secondary:hover {
 
 .messages {
   flex: 1;
+  overflow-y: auto;
+  padding-right: 4px;
   display: grid;
   align-content: start;
   gap: 14px;
+  contain: content;
+  will-change: scroll-position;
+  transform: translate3d(0, 0, 0);
+  -webkit-overflow-scrolling: touch;
 }
 
 .empty-state {
+  height: 100%;
   min-height: 220px;
   display: grid;
   place-items: center;
@@ -219,7 +239,6 @@ button.secondary:hover {
   line-height: 1.6;
 }
 
-/* FIXED: Reconfigured text container so list structures can handle sequence numbers dynamically */
 .formatted-response {
   color: var(--text);
   line-height: 1.6;
@@ -229,7 +248,7 @@ button.secondary:hover {
 
 .formatted-response p {
   margin: 0;
-  white-space: pre-wrap; /* Keeps normal text lines structured gracefully */
+  white-space: pre-wrap;
 }
 
 .formatted-response h3 {
@@ -243,7 +262,6 @@ button.secondary:hover {
   color: #0f172a;
 }
 
-/* FIXED: Re-enables implicit decimal numbers for markdown list elements */
 .formatted-response ol {
   margin: 0;
   padding-left: 24px;
@@ -288,16 +306,27 @@ button.secondary:hover {
 }
 
 @media (max-width: 800px) {
+  body {
+    height: auto;
+  }
+
   .app-shell {
     grid-template-columns: 1fr;
-    padding: 24px 0;
+    padding: 16px; /* Layout tightening for small screens */
+    height: auto;
   }
 
   .panel {
     padding: 22px;
+    height: auto;
+    overflow: visible;
   }
 
-  .response-panel {
-    min-height: 420px;
+  .messages {
+    max-height: 480px; /* Dynamic locking containment boundary */
+  }
+
+  textarea {
+    min-height: 140px;
   }
 }

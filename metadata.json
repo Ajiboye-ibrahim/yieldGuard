@@ -17,21 +17,21 @@
   "test_prompts": [
     {
       "prompt_id": "tp_001",
-      "prompt": "What are the best steps to protect maize from armyworm during the rainy season?"
+      "prompt": "How can a farmer differentiate between a water mould infection and a bacterial infection when diagnosing plant leaf spots and wilts?"
     },
     {
       "prompt_id": "tp_002",
-      "prompt": "How should a smallholder farmer store harvested cassava to reduce rot and insect damage?"
+      "prompt": "What are the techniques used to distinguish fungal or water mould symptoms from herbicide damage and viruses?"
     }
   ],
   "model": {
-    "name": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "name": "qwen2.5-1.5b-instruct-q5_k_m.gguf",
     "runtime": "llama.cpp",
-    "quantization": "GGUF Q4_K_M",
+    "quantization": "GGUF Q5_K_M",
     "parameters_estimate": "1.5B",
     "packaging": "binary_bundle"
   },
   "_runtime": {
-    "model_path": "model/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+    "model_path": "model/qwen2.5-1.5b-instruct-q5_k_m.gguf"
   }
 }
