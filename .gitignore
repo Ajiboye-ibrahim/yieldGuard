@@ -11,6 +11,10 @@ __pycache__/
 *.pyc
 .venv/
 
+#Docker
+Dockerfile
+.Dockerignore
+
 # Local profiler output
 submission.json
 audit.json

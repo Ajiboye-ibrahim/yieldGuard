@@ -257,7 +257,9 @@ button.secondary:hover {
   line-height: 1.35;
 }
 
-.formatted-response strong {
+/* Updated selector to apply bold rendering to strong tags within list elements */
+.formatted-response strong,
+.formatted-response li strong {
   font-weight: 800;
   color: #0f172a;
 }
@@ -309,23 +311,19 @@ button.secondary:hover {
   body {
     height: auto;
   }
-
   .app-shell {
     grid-template-columns: 1fr;
-    padding: 16px; /* Layout tightening for small screens */
+    padding: 16px;
     height: auto;
   }
-
   .panel {
     padding: 22px;
     height: auto;
     overflow: visible;
   }
-
   .messages {
-    max-height: 480px; /* Dynamic locking containment boundary */
+    max-height: 480px;
   }
-
   textarea {
     min-height: 140px;
   }

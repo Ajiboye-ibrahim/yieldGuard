@@ -25,18 +25,14 @@ function showEmptyState() {
 function addMessage(label, text, type = "normal") {
   const message = document.createElement("article");
   message.className = "message " + type;
-
   const messageLabel = document.createElement("p");
   messageLabel.className = "message-label";
   messageLabel.textContent = label;
-
   const container = document.createElement("div");
   container.className = type === "user" ? "message-text" : "formatted-response";
-
   if (type === "user") {
     container.textContent = text;
   }
-
   message.append(messageLabel, container);
   messages.appendChild(message);
   return container;
@@ -51,10 +47,19 @@ class StreamingFormatter {
     this.lineBuffer = "";
   }
 
+  // Helper function to safely parse markdown asterisks into HTML bold tags
+  parseMarkdown(text) {
+    // Escapes HTML tags to prevent XSS injection, then replaces **text** with <strong>text</strong>
+    const escaped = text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+    return escaped.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+  }
+
   pushChunk(chunk) {
     for (let i = 0; i < chunk.length; i++) {
       const char = chunk[i];
-
       if (char === "\n") {
         this.flushLineBuffer();
         this.isNewLine = true;
@@ -62,12 +67,10 @@ class StreamingFormatter {
         this.currentBlock = null;
       } else {
         this.lineBuffer += char;
-
         if (this.isNewLine) {
           // Check for structured lists at the start of a line
           const trimmed = this.lineBuffer.trimStart();
           const match = trimmed.match(/^\d+\.\s+/);
-
           if (match) {
             if (!this.currentList) {
               this.currentList = document.createElement("ol");
@@ -85,10 +88,9 @@ class StreamingFormatter {
             this.isNewLine = false;
           }
         }
-
-        // If node is initialized, pipe character straight into DOM tree
+        // If node is initialized, parse markdown and pipe into innerHTML
         if (this.currentBlock) {
-          this.currentBlock.textContent = this.lineBuffer;
+          this.currentBlock.innerHTML = this.parseMarkdown(this.lineBuffer);
         }
       }
     }
@@ -101,7 +103,7 @@ class StreamingFormatter {
       this.container.appendChild(this.currentBlock);
     }
     if (this.currentBlock) {
-      this.currentBlock.textContent = this.lineBuffer;
+      this.currentBlock.innerHTML = this.parseMarkdown(this.lineBuffer);
     }
   }
 }
@@ -109,37 +111,29 @@ class StreamingFormatter {
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const prompt = promptInput.value.trim();
-
   if (!prompt) {
     setStatus("Missing prompt", "error");
     clearMessages();
     addMessage("Error", "Please type a prompt before sending.", "error");
     return;
   }
-
   clearMessages();
   addMessage("You", prompt, "user");
-
   const responseContainer = addMessage("YieldGuard", "", "assistant");
   const formatter = new StreamingFormatter(responseContainer);
-
   setStatus("YieldGuard is typing...");
   sendButton.disabled = true;
-
   try {
     const response = await fetch("/api/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prompt }),
     });
-
     if (!response.ok) {
       throw new Error(`HTTP Error status: ${response.status}`);
     }
-
     const reader = response.body.getReader();
     const decoder = new TextDecoder("utf-8");
-
     while (true) {
       const { value, done } = await reader.read();
       if (done) {
@@ -148,14 +142,11 @@ form.addEventListener("submit", async (event) => {
         if (finalToken) formatter.pushChunk(finalToken);
         break;
       }
-
       const tokenChunk = decoder.decode(value, { stream: true });
       formatter.pushChunk(tokenChunk);
-
       // Auto scroll container area down smoothly
       messages.scrollTop = messages.scrollHeight;
     }
-
     formatter.flushLineBuffer();
     setStatus("Done");
   } catch (error) {
